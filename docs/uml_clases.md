@@ -7,9 +7,12 @@ classDiagram
     class Dataset {
         -caracteristicas : list
         -etiquetas : list
+        -registros : list
+        -segundos : list
         +agregar_registro(ruta, crisis) int
         +obtener_caracteristicas() ndarray
         +obtener_etiquetas() ndarray
+        +obtener_origen(ventana) tuple
         +guardar(ruta)
         +cargar(ruta) int
     }
@@ -22,6 +25,8 @@ classDiagram
         +calcular_puntaje(x) ndarray
         +obtener_umbral() float
         +predecir(x) ndarray
+        +priorizar(x) list
+        -validar_entrada(x) ndarray
     }
 
     class ModeloUmbral {
@@ -35,10 +40,22 @@ classDiagram
         -capas : list
         -tasa : float
         -epocas : int
+        -red : Sequential
+        -media : ndarray
+        -desviacion : ndarray
+        -umbral : float
+        -validacion : Dataset
+        -perdidas : dict
         +obtener_parametros() dict
+        +obtener_perdidas() dict
+        +obtener_umbral() float
         +ajustar_parametros(capas, tasa, epocas)
         +aprender(x, y) bool
         +calcular_puntaje(x) ndarray
+        -perdida_validacion(red, perdida) float
+        -crear_red() Sequential
+        -normalizar(x) ndarray
+        -device() str
     }
 
     class Metricas {
@@ -46,13 +63,17 @@ classDiagram
         -dataset : Dataset
         +matriz_confusion() ndarray
         +resumen() dict
+        +auc() float
+        +curva_roc() list
+        -etiquetas_y_puntajes() tuple
     }
 
     Modelo <|-- ModeloUmbral
     Modelo <|-- ModeloRedNeuronal
     Modelo ..> Dataset : entrena con
+    ModeloRedNeuronal "*" --> "0..1" Dataset : valida con
     Metricas "*" --> "1" Modelo : evalua
     Metricas "*" --> "1" Dataset : usa
 ```
 
-Leyenda: `-` atributo privado (`__` en Python), `+` método público, triángulo vacío = herencia, flecha punteada = dependencia, flecha continua = asociación, `*` = varias.
+Leyenda: `-` atributo o método privado (`__` en Python), `+` método público, triángulo vacío = herencia, flecha punteada = dependencia, flecha continua = asociación, `*` = varias.
