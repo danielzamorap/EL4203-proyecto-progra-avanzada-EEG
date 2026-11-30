@@ -1,0 +1,16 @@
+operacion,version,ventanas,media_ms,desv_ms,ram_mb
+Potencia,Con ciclos,10,0.9349,0.3226,0.011
+Potencia,Vectorizada,10,0.1656,0.0258,0.257
+Potencia,Todas a la vez,10,0.5688,0.1598,1.887
+Etiquetas,Con ciclos,10,0.0019,0.0005,0.000
+Etiquetas,Vectorizada,10,0.0089,0.0026,0.003
+Potencia,Con ciclos,100,8.9577,1.4208,0.027
+Potencia,Vectorizada,100,2.2306,0.2814,0.273
+Potencia,Todas a la vez,100,5.9209,0.7087,18.861
+Etiquetas,Con ciclos,100,0.0167,0.0113,0.001
+Etiquetas,Vectorizada,100,0.0105,0.0012,0.009
+Potencia,Con ciclos,1000,91.8710,10.9065,0.193
+Potencia,Vectorizada,1000,29.2679,4.5229,0.439
+Potencia,Todas a la vez,1000,59.7384,2.4161,188.601
+Etiquetas,Con ciclos,1000,0.1274,0.0120,0.008
+Etiquetas,Vectorizada,1000,0.0289,0.0017,0.072
