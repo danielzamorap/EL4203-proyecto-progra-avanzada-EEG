@@ -9,8 +9,12 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import torch
+from torch import nn
+from torch.utils.data import DataLoader, TensorDataset
 
 from datos import FRECUENCIA, N_CANALES, VENTANA_S
+from modelos import TAMANO_LOTE
 
 SEMILLA = 4203
 REPETICIONES = 21
@@ -303,6 +307,88 @@ def pares_vectorizados(puntajes: np.ndarray) -> list:
     return pares.tolist()
 
 
+def crear_red(device: str) -> tuple:
+    """Crea el MLP por defecto de ModeloRedNeuronal (1 capa oculta de 25
+    neuronas), su función de pérdida y su optimizador.
+
+    Args:
+        device (str): "cuda" o "cpu".
+
+    Returns:
+        tuple: (red, perdida, optimizador).
+    """
+    red = nn.Sequential(
+        nn.Linear(N_CANALES, 25), nn.ReLU(), nn.Linear(25, 1)
+    ).to(device)
+    perdida = nn.BCEWithLogitsLoss()
+    optimizador = torch.optim.Adam(red.parameters(), lr=1e-4)
+    return red, perdida, optimizador
+
+
+@medir_tiempo
+def epoca_ciclos(x: np.ndarray, y: np.ndarray) -> float:
+    """Una época de entrenamiento del MLP, con cada lote armado ventana por
+    ventana y copiado a la GPU dentro del ciclo.
+
+    Args:
+        x (np.ndarray): Matriz normalizada de ventanas x canales.
+        y (np.ndarray): Vector de etiquetas.
+
+    Returns:
+        float: Train loss de la época.
+    """
+    torch.manual_seed(SEMILLA)
+    device = "cpu"
+    if torch.cuda.is_available():
+        device = "cuda"
+    lotes = DataLoader(
+        TensorDataset(torch.tensor(x), torch.tensor(y)),
+        batch_size=TAMANO_LOTE,
+        shuffle=True,
+    )
+    red, perdida, optimizador = crear_red(device)
+    suma = 0.0
+    for lote_x, lote_y in lotes:
+        optimizador.zero_grad()
+        salida = red(lote_x.to(device)).squeeze(1)
+        error = perdida(salida, lote_y.to(device))
+        error.backward()
+        optimizador.step()
+        suma = suma + error.item() * len(lote_y)
+    return suma / len(y)
+
+
+@medir_tiempo
+def epoca_vectorizada(x: np.ndarray, y: np.ndarray) -> float:
+    """Una época de entrenamiento del MLP, con los datos copiados a la GPU
+    una sola vez y cada lote tomado por sus índices.
+
+    Args:
+        x (np.ndarray): Matriz normalizada de ventanas x canales.
+        y (np.ndarray): Vector de etiquetas.
+
+    Returns:
+        float: Train loss de la época.
+    """
+    torch.manual_seed(SEMILLA)
+    device = "cpu"
+    if torch.cuda.is_available():
+        device = "cuda"
+    entradas = torch.tensor(x).to(device)
+    etiquetas = torch.tensor(y).to(device)
+    lotes = DataLoader(range(len(y)), batch_size=TAMANO_LOTE, shuffle=True)
+    red, perdida, optimizador = crear_red(device)
+    suma = 0.0
+    for indices in lotes:
+        optimizador.zero_grad()
+        salida = red(entradas[indices]).squeeze(1)
+        error = perdida(salida, etiquetas[indices])
+        error.backward()
+        optimizador.step()
+        suma = suma + error.item() * len(indices)
+    return suma / len(y)
+
+
 def medir(funcion: Callable, *args: Any) -> list:
     """Mide el tiempo y la RAM de una función decorada con @medir_tiempo.
 
@@ -400,6 +486,21 @@ def main() -> None:
             filas.append(
                 [operacion, "Vectorizada", n] + medir(vectorizada, *datos)
             )
+
+        # Época del MLP con un 0.2% de crisis, como en el dataset. Su RAM queda
+        # en nan, porque tracemalloc solo registra la memoria que reservan
+        # Python y NumPy, y PyTorch reserva la de sus tensores por separado.
+        normalizada = normalizar_vectorizado(x, media, desviacion)
+        normalizada = normalizada.astype(np.float32)
+        etiquetas = (np.random.rand(n) < 0.002).astype(np.float32)
+        versiones = [
+            ("Con ciclos", epoca_ciclos),
+            ("Vectorizada", epoca_vectorizada),
+        ]
+        for version, funcion in versiones:
+            medicion = medir(funcion, normalizada, etiquetas)
+            medicion[2] = float("nan")
+            filas.append(["Época", version, n] + medicion)
 
     print()
     guardar_tabla(filas)
