@@ -17,8 +17,10 @@ REPETICIONES = 21
 MUESTRAS = int(VENTANA_S * FRECUENCIA)
 CARPETA_RESULTADOS = Path.cwd() / "resultados"
 
-# Tamaños en ventanas: Un registro de una hora tiene unas 900.
+# Tamaños en ventanas: Un registro de una hora tiene unas 900 y el dataset
+# 352.351 en total.
 TAMANOS_REGISTRO = [10, 100, 1000]
+TAMANOS_DATASET = [100, 1000, 10000, 100000, 1000000]
 
 # Duración de cada llamada, que guarda el decorador medir_tiempo.
 tiempos = []
@@ -160,6 +162,147 @@ def etiquetas_vectorizadas(n_ventanas: int, crisis: list) -> np.ndarray:
     return np.any(coincide, axis=1).astype(int)
 
 
+@medir_tiempo
+def puntaje_ciclos(x: np.ndarray) -> np.ndarray:
+    """Puntaje del modelo umbral (potencia media de los canales), sumando
+    canal por canal.
+
+    Args:
+        x (np.ndarray): Matriz de ventanas x canales.
+
+    Returns:
+        np.ndarray: Vector de puntajes (uV^2).
+    """
+    potencia = np.zeros(len(x))
+    for canal in range(N_CANALES):
+        potencia = potencia + x[:, canal]
+    return potencia / N_CANALES
+
+
+@medir_tiempo
+def puntaje_vectorizado(x: np.ndarray) -> np.ndarray:
+    """Puntaje del modelo umbral (potencia media de los canales), en una
+    sola operación por filas.
+
+    Args:
+        x (np.ndarray): Matriz de ventanas x canales.
+
+    Returns:
+        np.ndarray: Vector de puntajes (uV^2).
+    """
+    return np.mean(x, axis=1, dtype=np.float64)
+
+
+@medir_tiempo
+def estadisticas_ciclos(x: np.ndarray) -> tuple:
+    """Media y desviación de cada canal en escala logarítmica, canal por
+    canal.
+
+    Args:
+        x (np.ndarray): Matriz de ventanas x canales.
+
+    Returns:
+        tuple: (media, desviacion).
+    """
+    x_log = np.log1p(x)
+    media = np.zeros(N_CANALES)
+    desviacion = np.zeros(N_CANALES)
+    for canal in range(N_CANALES):
+        media[canal] = np.mean(x_log[:, canal])
+        desviacion[canal] = np.std(x_log[:, canal]) + 1e-8
+    return media, desviacion
+
+
+@medir_tiempo
+def estadisticas_vectorizadas(x: np.ndarray) -> tuple:
+    """Media y desviación de cada canal en escala logarítmica, en una sola
+    operación por columnas.
+
+    Args:
+        x (np.ndarray): Matriz de ventanas x canales.
+
+    Returns:
+        tuple: (media, desviacion).
+    """
+    x_log = np.log1p(x)
+    media = np.mean(x_log, axis=0, dtype=np.float64)
+    desviacion = np.std(x_log, axis=0, dtype=np.float64) + 1e-8
+    return media, desviacion
+
+
+@medir_tiempo
+def normalizar_ciclos(
+    x: np.ndarray, media: np.ndarray, desviacion: np.ndarray
+) -> np.ndarray:
+    """Estandariza la potencia en escala logarítmica, canal por canal.
+
+    Args:
+        x (np.ndarray): Matriz de ventanas x canales.
+        media (np.ndarray): Media de cada canal.
+        desviacion (np.ndarray): Desviación de cada canal.
+
+    Returns:
+        np.ndarray: Matriz normalizada.
+    """
+    x_log = np.log1p(x)
+    normalizada = np.zeros(x_log.shape)
+    for canal in range(N_CANALES):
+        centrada = x_log[:, canal] - media[canal]
+        normalizada[:, canal] = centrada / desviacion[canal]
+    return normalizada
+
+
+@medir_tiempo
+def normalizar_vectorizado(
+    x: np.ndarray, media: np.ndarray, desviacion: np.ndarray
+) -> np.ndarray:
+    """Estandariza la potencia en escala logarítmica, con todos los canales
+    a la vez por broadcasting.
+
+    Args:
+        x (np.ndarray): Matriz de ventanas x canales.
+        media (np.ndarray): Media de cada canal.
+        desviacion (np.ndarray): Desviación de cada canal.
+
+    Returns:
+        np.ndarray: Matriz normalizada.
+    """
+    return (np.log1p(x) - media) / desviacion
+
+
+@medir_tiempo
+def pares_ciclos(puntajes: np.ndarray) -> list:
+    """Pares (puntaje, índice) que ordena priorizar(), uno por ventana.
+
+    Args:
+        puntajes (np.ndarray): Vector de puntajes.
+
+    Returns:
+        list: Pares (puntaje, índice).
+    """
+    pares = []
+    for i in range(len(puntajes)):
+        pares.append((puntajes[i], i))
+    return pares
+
+
+@medir_tiempo
+def pares_vectorizados(puntajes: np.ndarray) -> list:
+    """Pares (puntaje, índice) que ordena priorizar(), armados como una
+    matriz de 2 columnas.
+
+    Args:
+        puntajes (np.ndarray): Vector de puntajes.
+
+    Returns:
+        list: Pares [puntaje, índice].
+    """
+    pares = np.zeros((len(puntajes), 2))
+    pares[:, 0] = puntajes
+    pares[:, 1] = np.arange(len(puntajes))
+    return pares.tolist()
+
+
 def medir(funcion: Callable, *args: Any) -> list:
     """Mide el tiempo y la RAM de una función decorada con @medir_tiempo.
 
@@ -228,6 +371,35 @@ def main() -> None:
         ]
         for version, funcion in versiones:
             filas.append(["Etiquetas", version, n] + medir(funcion, n, crisis))
+
+    # Cálculos de los modelos: Potencias sintéticas positivas (uV^2) en
+    # float32, igual que en los .npz.
+    for n in TAMANOS_DATASET:
+        print(f"Midiendo cálculos de los modelos con {n} ventanas...")
+        x = np.random.uniform(1, 1e4, (n, N_CANALES)).astype(np.float32)
+        media, desviacion = estadisticas_ciclos(x)
+        puntajes = np.random.rand(n)
+        operaciones = [
+            ("Puntaje", puntaje_ciclos, puntaje_vectorizado, [x]),
+            (
+                "Estadísticas",
+                estadisticas_ciclos,
+                estadisticas_vectorizadas,
+                [x],
+            ),
+            (
+                "Normalización",
+                normalizar_ciclos,
+                normalizar_vectorizado,
+                [x, media, desviacion],
+            ),
+            ("Pares", pares_ciclos, pares_vectorizados, [puntajes]),
+        ]
+        for operacion, ciclos, vectorizada, datos in operaciones:
+            filas.append([operacion, "Con ciclos", n] + medir(ciclos, *datos))
+            filas.append(
+                [operacion, "Vectorizada", n] + medir(vectorizada, *datos)
+            )
 
     print()
     guardar_tabla(filas)
