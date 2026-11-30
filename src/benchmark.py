@@ -389,6 +389,32 @@ def epoca_vectorizada(x: np.ndarray, y: np.ndarray) -> float:
     return suma / len(y)
 
 
+@medir_tiempo
+def prediccion_mlp(
+    red: nn.Sequential,
+    x: np.ndarray,
+    media: np.ndarray,
+    desviacion: np.ndarray,
+) -> np.ndarray:
+    """Probabilidad de crisis por ventana, con el MLP en CPU.
+
+    Args:
+        red (nn.Sequential): Red en CPU.
+        x (np.ndarray): Matriz de ventanas x canales.
+        media (np.ndarray): Media de cada canal.
+        desviacion (np.ndarray): Desviación de cada canal.
+
+    Returns:
+        np.ndarray: Vector de puntajes, entre 0 y 1.
+    """
+    entradas = torch.tensor(
+        (np.log1p(x) - media) / desviacion, dtype=torch.float32
+    )
+    with torch.no_grad():
+        salida = red(entradas).squeeze(1)
+    return torch.sigmoid(salida).numpy()
+
+
 def medir(funcion: Callable, *args: Any) -> list:
     """Mide el tiempo y la RAM de una función decorada con @medir_tiempo.
 
@@ -414,16 +440,21 @@ def guardar_tabla(filas: list) -> None:
     Args:
         filas (list): Mediciones [operación, versión, n, media, desv, RAM].
     """
-    encabezado = "operacion,version,ventanas,media_ms,desv_ms,ram_mb"
+    encabezado = (
+        "operacion,version,ventanas,media_ms,desv_ms,ram_mb,us_por_ventana"
+    )
     texto = encabezado + "\n"
     for fila in filas:
+        # Tiempo medio por ventana, en microsegundos.
+        por_ventana = 1000 * fila[3] / fila[2]
         texto = texto + (
-            f"{fila[0]},{fila[1]},{fila[2]},"
-            f"{fila[3]:.4f},{fila[4]:.4f},{fila[5]:.3f}\n"
+            f"{fila[0]},{fila[1]},{fila[2]},{fila[3]:.4f},"
+            f"{fila[4]:.4f},{fila[5]:.3f},{por_ventana:.3f}\n"
         )
         print(
             f"{fila[0]:<14}{fila[1]:<15}{fila[2]:>7} ventanas: "
-            f"{fila[3]:9.3f} ± {fila[4]:7.3f} ms, {fila[5]:8.2f} MB"
+            f"{fila[3]:9.3f} ± {fila[4]:7.3f} ms, {fila[5]:8.2f} MB, "
+            f"{por_ventana:8.3f} us/ventana"
         )
     CARPETA_RESULTADOS.mkdir(exist_ok=True)
     archivo = CARPETA_RESULTADOS / "benchmark.csv"
@@ -502,8 +533,24 @@ def main() -> None:
             medicion[2] = float("nan")
             filas.append(["Época", version, n] + medicion)
 
+        # Predicción del MLP en CPU, con una red sin entrenar: El tiempo
+        # depende del tamaño de la red. Su RAM queda en nan, como en la época.
+        red = crear_red("cpu")[0]
+        medicion = medir(prediccion_mlp, red, x, media, desviacion)
+        medicion[2] = float("nan")
+        filas.append(["Predicción", "CPU", n] + medicion)
+
     print()
     guardar_tabla(filas)
+
+    # Tamaño del MLP en RAM: Cada parámetro es un float32 (4 bytes).
+    parametros = 0
+    for parametro in crear_red("cpu")[0].parameters():
+        parametros = parametros + parametro.numel()
+    print(
+        f"Parámetros del MLP: {parametros} "
+        f"({4 * parametros / 1024:.1f} KB en float32)"
+    )
 
 
 main()

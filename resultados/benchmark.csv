@@ -1,66 +1,71 @@
-operacion,version,ventanas,media_ms,desv_ms,ram_mb
-Potencia,Con ciclos,10,0.8515,0.1316,0.011
-Potencia,Vectorizada,10,0.1972,0.0706,0.257
-Potencia,Todas a la vez,10,0.5201,0.1204,1.887
-Etiquetas,Con ciclos,10,0.0024,0.0006,0.000
-Etiquetas,Vectorizada,10,0.0092,0.0026,0.003
-Potencia,Con ciclos,100,8.9838,0.3773,0.027
-Potencia,Vectorizada,100,2.2068,0.2477,0.273
-Potencia,Todas a la vez,100,6.1198,0.8444,18.861
-Etiquetas,Con ciclos,100,0.0141,0.0004,0.001
-Etiquetas,Vectorizada,100,0.0106,0.0014,0.009
-Potencia,Con ciclos,1000,125.4141,21.2380,0.193
-Potencia,Vectorizada,1000,26.5821,1.4711,0.439
-Potencia,Todas a la vez,1000,58.8095,0.9951,188.601
-Etiquetas,Con ciclos,1000,0.1266,0.0043,0.008
-Etiquetas,Vectorizada,1000,0.0290,0.0020,0.072
-Puntaje,Con ciclos,100,0.0184,0.0007,0.003
-Puntaje,Vectorizada,100,0.0051,0.0006,0.021
-Estadísticas,Con ciclos,100,0.3062,0.0099,0.012
-Estadísticas,Vectorizada,100,0.0307,0.0046,0.067
-Normalización,Con ciclos,100,0.0548,0.0058,0.031
-Normalización,Vectorizada,100,0.0140,0.0003,0.066
-Pares,Con ciclos,100,0.0059,0.0003,0.008
-Pares,Vectorizada,100,0.0041,0.0005,0.013
-Época,Con ciclos,100,4.2883,3.4457,nan
-Época,Vectorizada,100,2.5429,0.4390,nan
-Puntaje,Con ciclos,1000,0.0423,0.0005,0.024
-Puntaje,Vectorizada,1000,0.0202,0.0013,0.074
-Estadísticas,Con ciclos,1000,0.4261,0.0077,0.098
-Estadísticas,Vectorizada,1000,0.1699,0.0040,0.409
-Normalización,Con ciclos,1000,0.1846,0.0278,0.301
-Normalización,Vectorizada,1000,0.2033,0.2434,0.435
-Pares,Con ciclos,1000,0.0601,0.0111,0.110
-Pares,Vectorizada,1000,0.0393,0.0124,0.140
-Época,Con ciclos,1000,11.2936,19.4251,nan
-Época,Vectorizada,1000,2.9915,0.3406,nan
-Puntaje,Con ciclos,10000,0.2660,0.0074,0.227
-Puntaje,Vectorizada,10000,0.1634,0.0041,0.146
-Estadísticas,Con ciclos,10000,1.7753,0.4011,0.962
-Estadísticas,Vectorizada,10000,1.8601,0.1146,2.893
-Normalización,Con ciclos,10000,1.6862,0.0363,2.987
-Normalización,Vectorizada,10000,1.5069,0.0300,3.747
-Pares,Con ciclos,10000,0.6249,0.0115,1.209
-Pares,Vectorizada,10000,0.4359,0.0116,1.437
-Época,Con ciclos,10000,70.3219,9.2857,nan
-Época,Vectorizada,10000,18.0843,1.1847,nan
-Puntaje,Con ciclos,100000,7.0438,2.6558,1.667
-Puntaje,Vectorizada,100000,1.6565,0.0273,0.866
-Estadísticas,Con ciclos,100000,18.6924,3.1021,9.602
-Estadísticas,Vectorizada,100000,28.0553,1.6113,27.733
-Normalización,Con ciclos,100000,26.7739,1.3327,29.267
-Normalización,Vectorizada,100000,17.9523,0.0986,36.867
-Pares,Con ciclos,100000,7.1017,0.7365,12.662
-Pares,Vectorizada,100000,9.9215,19.2917,14.396
-Época,Con ciclos,100000,626.7444,40.7933,nan
-Época,Vectorizada,100000,184.9318,10.9795,nan
-Puntaje,Con ciclos,1000000,122.5559,5.8242,16.067
-Puntaje,Vectorizada,1000000,20.1149,0.1256,8.066
-Estadísticas,Con ciclos,1000000,381.7579,2.3001,96.002
-Estadísticas,Vectorizada,1000000,212.9023,2.6923,276.133
-Normalización,Con ciclos,1000000,422.9906,6.2836,292.067
-Normalización,Vectorizada,1000000,177.7933,3.1239,368.067
-Pares,Con ciclos,1000000,89.5355,0.9811,128.371
-Pares,Vectorizada,1000000,108.7931,19.9737,143.996
-Época,Con ciclos,1000000,6067.3299,51.2593,nan
-Época,Vectorizada,1000000,2207.7546,243.3984,nan
+operacion,version,ventanas,media_ms,desv_ms,ram_mb,us_por_ventana
+Potencia,Con ciclos,10,0.7979,0.1565,0.011,79.794
+Potencia,Vectorizada,10,0.2001,0.0446,0.257,20.012
+Potencia,Todas a la vez,10,0.5169,0.2734,1.887,51.690
+Etiquetas,Con ciclos,10,0.0018,0.0003,0.000,0.182
+Etiquetas,Vectorizada,10,0.0095,0.0050,0.003,0.950
+Potencia,Con ciclos,100,9.2805,0.5595,0.027,92.805
+Potencia,Vectorizada,100,2.5210,0.2940,0.273,25.210
+Potencia,Todas a la vez,100,6.3621,0.2988,18.861,63.621
+Etiquetas,Con ciclos,100,0.0142,0.0004,0.001,0.142
+Etiquetas,Vectorizada,100,0.0107,0.0014,0.009,0.107
+Potencia,Con ciclos,1000,101.0379,9.7771,0.193,101.038
+Potencia,Vectorizada,1000,27.4543,2.8999,0.439,27.454
+Potencia,Todas a la vez,1000,60.7694,3.6648,188.601,60.769
+Etiquetas,Con ciclos,1000,0.1302,0.0119,0.008,0.130
+Etiquetas,Vectorizada,1000,0.0320,0.0059,0.072,0.032
+Puntaje,Con ciclos,100,0.0274,0.0029,0.003,0.274
+Puntaje,Vectorizada,100,0.0050,0.0005,0.021,0.050
+Estadísticas,Con ciclos,100,0.3046,0.0042,0.012,3.046
+Estadísticas,Vectorizada,100,0.0368,0.0090,0.067,0.368
+Normalización,Con ciclos,100,0.0627,0.0144,0.031,0.627
+Normalización,Vectorizada,100,0.0224,0.0007,0.066,0.224
+Pares,Con ciclos,100,0.0099,0.0004,0.008,0.099
+Pares,Vectorizada,100,0.0067,0.0021,0.013,0.067
+Época,Con ciclos,100,3.9076,1.0467,nan,39.076
+Época,Vectorizada,100,3.0442,0.8057,nan,30.442
+Predicción,CPU,100,0.1010,0.0278,nan,1.010
+Puntaje,Con ciclos,1000,0.1133,0.0121,0.024,0.113
+Puntaje,Vectorizada,1000,0.0580,0.0062,0.074,0.058
+Estadísticas,Con ciclos,1000,1.0665,0.4314,0.098,1.067
+Estadísticas,Vectorizada,1000,0.3292,0.0841,0.409,0.329
+Normalización,Con ciclos,1000,0.2877,0.0535,0.301,0.288
+Normalización,Vectorizada,1000,0.2414,0.0426,0.435,0.241
+Pares,Con ciclos,1000,0.0800,0.0226,0.110,0.080
+Pares,Vectorizada,1000,0.0487,0.0040,0.140,0.049
+Época,Con ciclos,1000,15.1264,20.1140,nan,15.126
+Época,Vectorizada,1000,2.8478,0.7296,nan,2.848
+Predicción,CPU,1000,0.3286,0.0763,nan,0.329
+Puntaje,Con ciclos,10000,0.5138,0.0855,0.227,0.051
+Puntaje,Vectorizada,10000,0.3148,0.0127,0.146,0.031
+Estadísticas,Con ciclos,10000,3.2546,0.4924,0.962,0.325
+Estadísticas,Vectorizada,10000,3.6108,0.2833,2.893,0.361
+Normalización,Con ciclos,10000,2.6968,0.5236,2.987,0.270
+Normalización,Vectorizada,10000,2.4990,0.6854,3.747,0.250
+Pares,Con ciclos,10000,0.7896,0.0817,1.209,0.079
+Pares,Vectorizada,10000,0.6465,0.2716,1.437,0.065
+Época,Con ciclos,10000,80.7855,14.6491,nan,8.079
+Época,Vectorizada,10000,19.0243,2.4186,nan,1.902
+Predicción,CPU,10000,4.1023,0.6225,nan,0.410
+Puntaje,Con ciclos,100000,5.6220,1.7449,1.667,0.056
+Puntaje,Vectorizada,100000,2.0622,0.1359,0.866,0.021
+Estadísticas,Con ciclos,100000,17.8360,2.8550,9.602,0.178
+Estadísticas,Vectorizada,100000,31.0127,5.3955,27.733,0.310
+Normalización,Con ciclos,100000,34.9368,4.3520,29.267,0.349
+Normalización,Vectorizada,100000,26.7976,6.6904,36.867,0.268
+Pares,Con ciclos,100000,9.8180,4.5841,12.662,0.098
+Pares,Vectorizada,100000,12.5115,21.4852,14.396,0.125
+Época,Con ciclos,100000,772.0775,68.5274,nan,7.721
+Época,Vectorizada,100000,214.9384,12.1003,nan,2.149
+Predicción,CPU,100000,42.6327,2.8349,nan,0.426
+Puntaje,Con ciclos,1000000,135.4191,11.0806,16.067,0.135
+Puntaje,Vectorizada,1000000,29.4301,1.1221,8.066,0.029
+Estadísticas,Con ciclos,1000000,479.2404,37.5204,96.002,0.479
+Estadísticas,Vectorizada,1000000,315.9934,21.7964,276.133,0.316
+Normalización,Con ciclos,1000000,539.8563,27.6533,292.067,0.540
+Normalización,Vectorizada,1000000,287.0128,49.7989,368.067,0.287
+Pares,Con ciclos,1000000,153.8440,15.2485,128.371,0.154
+Pares,Vectorizada,1000000,159.2843,29.5636,143.996,0.159
+Época,Con ciclos,1000000,8799.4656,706.1564,nan,8.799
+Época,Vectorizada,1000000,2071.1899,126.6499,nan,2.071
+Predicción,CPU,1000000,304.8944,13.8249,nan,0.305
