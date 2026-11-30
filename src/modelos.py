@@ -6,7 +6,7 @@ la clase Modelo.
 import numpy as np
 import torch
 from torch import nn
-from torch.utils.data import DataLoader, TensorDataset
+from torch.utils.data import DataLoader
 
 from datos import N_CANALES, Dataset
 from ordenamiento import merge_sort
@@ -172,12 +172,9 @@ class ModeloUmbral(Modelo):
 
     def calcular_puntaje(self, x: np.ndarray) -> np.ndarray:
         """Devuelve la potencia media de los canales en cada ventana."""
-        # Suma la potencia de todos los canales de cada ventana.
-        potencia = np.zeros(len(x))
-        for canal in range(N_CANALES):
-            potencia = potencia + x[:, canal]
-        # Retorna el promedio dividiendo la suma por la cantidad de canales.
-        return potencia / N_CANALES
+        # Promedia cada fila (ventana) a lo largo de los canales, en float64
+        # para no perder precisión al sumar.
+        return np.mean(x, axis=1, dtype=np.float64)
 
 
 class ModeloRedNeuronal(Modelo):
@@ -279,18 +276,18 @@ class ModeloRedNeuronal(Modelo):
             self.__media[canal] = np.mean(x_log[:, canal])
             self.__desviacion[canal] = np.std(x_log[:, canal]) + 1e-8
 
+        # Los datos se copian una sola vez a la GPU, y cada lote se toma por
+        # sus índices.
+        device = self.__device()
         entradas = torch.tensor(self.__normalizar(x), dtype=torch.float32)
         etiquetas = torch.tensor(y, dtype=torch.float32)
-        lotes = DataLoader(
-            TensorDataset(entradas, etiquetas),
-            batch_size=TAMANO_LOTE,
-            shuffle=True,
-        )
+        entradas = entradas.to(device)
+        etiquetas = etiquetas.to(device)
+        lotes = DataLoader(range(len(y)), batch_size=TAMANO_LOTE, shuffle=True)
 
         # Al haber muy pocas crisis, el error en cada ventana de crisis se
         # multiplica por 'normales / crisis', para que ambas clases pesen lo
         # mismo en loss.
-        device = self.__device()
         peso = torch.tensor([np.sum(y == 0) / np.sum(y == 1)])
         perdida = nn.BCEWithLogitsLoss(pos_weight=peso.to(device))
         red = self.__crear_red().to(device)
@@ -302,13 +299,13 @@ class ModeloRedNeuronal(Modelo):
             # Guarda train loss promedio en la época, ponderando cada lote
             # según su tamaño.
             suma = 0.0
-            for lote_x, lote_y in lotes:
+            for indices in lotes:
                 optimizador.zero_grad()
-                salida = red(lote_x.to(device)).squeeze(1)
-                error = perdida(salida, lote_y.to(device))
+                salida = red(entradas[indices]).squeeze(1)
+                error = perdida(salida, etiquetas[indices])
                 error.backward()
                 optimizador.step()
-                suma = suma + error.item() * len(lote_y)
+                suma = suma + error.item() * len(indices)
             self.__perdidas["train"].append(suma / len(y))
             mensaje = (
                 f"Epoch {epoca + 1}/{self.__epocas} - "
@@ -384,13 +381,10 @@ class ModeloRedNeuronal(Modelo):
         """Pasa la potencia a escala logarítmica y la estandariza por canal
         con la media y la desviación del entrenamiento.
         """
+        # Por broadcasting, a cada columna (canal) se le resta su media y se
+        # divide por su desviación.
         x_log = np.log1p(x)
-        normalizada = np.zeros(x_log.shape)
-        for canal in range(N_CANALES):
-            normalizada[:, canal] = (
-                x_log[:, canal] - self.__media[canal]
-            ) / self.__desviacion[canal]
-        return normalizada
+        return (x_log - self.__media) / self.__desviacion
 
     def __device(self) -> str:
         """Elige "cuda" si hay una GPU disponible, "cpu" si no."""
