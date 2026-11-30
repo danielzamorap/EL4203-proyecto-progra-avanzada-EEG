@@ -28,10 +28,10 @@ class Dataset:
         """Inicializa características, etiquetas y el origen de cada
         ventana. Crea el Dataset vacío.
         """
-        self.__caracteristicas = []
-        self.__etiquetas = []
-        self.__registros = []
-        self.__segundos = []
+        self.__caracteristicas = np.zeros((0, N_CANALES), dtype=np.float32)
+        self.__etiquetas = np.zeros(0, dtype=int)
+        self.__registros = np.array([], dtype=str)
+        self.__segundos = np.zeros(0, dtype=int)
 
     def agregar_registro(self, ruta: Path, crisis: list) -> int:
         """Procesa las ventanas de un .edf crudo y devuelve cuántas agregó."""
@@ -57,43 +57,51 @@ class Dataset:
 
         # Carga y lee la matriz real, únicamente con los 23 canales de EEG.
         senal = crudo.get_data(units="uV")[:N_CANALES, :]
-        nombre = Path(ruta).name
         muestras = int(VENTANA_S * FRECUENCIA)
         n_ventanas = crudo.n_times // muestras
+
+        # Segmenta el registro EEG continuo en ventanas y calcula la potencia
+        # media por canal (uV^2): Los 23 canales de cada ventana se calculan
+        # a la vez. Las ventanas se recorren una a una, porque calcularlas
+        # todas juntas copia el registro completo en RAM sin reducir el
+        # tiempo (ver src/benchmark.py).
+        potencia = np.zeros((n_ventanas, N_CANALES))
         for i in range(n_ventanas):
-            # Segmenta el registro EEG continuo en ventanas.
             segmento = senal[:, i * muestras : (i + 1) * muestras]
-            fila = np.zeros(N_CANALES)
-            # Calcula la potencia media por canal (uV^2).
-            for canal in range(N_CANALES):
-                fila[canal] = np.mean(segmento[canal, :] ** 2)
+            potencia[i] = np.mean(segmento**2, axis=1)
 
-            inicio_ventana = i * VENTANA_S
-            fin_ventana = inicio_ventana + VENTANA_S
-            etiqueta = 0
-            # Asigna etiqueta: 1 si la ventana coincide con una crisis.
-            for inicio, fin in crisis:
-                if inicio_ventana < fin and fin_ventana > inicio:
-                    etiqueta = 1
+        # Asigna etiqueta: 1 si la ventana coincide con alguna crisis. Por
+        # broadcasting se compara cada ventana (filas) con cada crisis
+        # (columnas) y basta con que una coincida. Cada fila de intervalos
+        # es una crisis: (inicio, fin) en segundos.
+        intervalos = np.array(crisis, dtype=float).reshape(-1, 2)
+        inicios = np.arange(n_ventanas) * VENTANA_S
+        coincide = (inicios.reshape(-1, 1) < intervalos[:, 1]) & (
+            inicios.reshape(-1, 1) + VENTANA_S > intervalos[:, 0]
+        )
+        etiquetas = np.any(coincide, axis=1).astype(int)
 
-            self.__caracteristicas.append(fila)
-            self.__etiquetas.append(etiqueta)
-            # Guarda el registro y segundo en que empieza la ventana.
-            self.__registros.append(nombre)
-            self.__segundos.append(inicio_ventana)
+        # Agrega las ventanas del registro, con el registro y el segundo en
+        # que empieza cada una.
+        self.__caracteristicas = np.concatenate(
+            (self.__caracteristicas, potencia)
+        )
+        self.__etiquetas = np.concatenate((self.__etiquetas, etiquetas))
+        self.__registros = np.concatenate(
+            (self.__registros, np.full(n_ventanas, Path(ruta).name))
+        )
+        self.__segundos = np.concatenate((self.__segundos, inicios))
         return n_ventanas
 
     def obtener_caracteristicas(self) -> np.ndarray:
         """Devuelve una matriz nueva: Cantidad de ventanas (filas) x canales
         (columnas), de valores la potencia media.
         """
-        if len(self.__caracteristicas) == 0:
-            return np.zeros((0, N_CANALES))
-        return np.array(self.__caracteristicas)
+        return self.__caracteristicas.copy()
 
     def obtener_etiquetas(self) -> np.ndarray:
         """Devuelve un vector nuevo con las etiquetas (0 normal, 1 crisis)."""
-        return np.array(self.__etiquetas)
+        return self.__etiquetas.copy()
 
     def obtener_origen(self, ventana: int) -> tuple:
         """Indica el registro y el segundo donde empieza una ventana."""
@@ -108,10 +116,10 @@ class Dataset:
         # su resolución es suficiente para la potencia usada.
         np.savez_compressed(
             ruta,
-            caracteristicas=np.array(self.__caracteristicas, dtype=np.float32),
-            etiquetas=np.array(self.__etiquetas),
-            registros=np.array(self.__registros),
-            segundos=np.array(self.__segundos),
+            caracteristicas=self.__caracteristicas.astype(np.float32),
+            etiquetas=self.__etiquetas,
+            registros=self.__registros,
+            segundos=self.__segundos,
         )
 
     def cargar(self, ruta: Path) -> int:
@@ -159,13 +167,14 @@ class Dataset:
             print("ERROR: El archivo no tiene el formato esperado.")
             return 0
 
-        # Convierte matrices y vectores a listas y las agrega a las que ya
-        # tiene, para poder juntar varios pacientes. Se retorna el total de
-        # ventanas.
-        self.__caracteristicas = self.__caracteristicas + list(caracteristicas)
-        self.__etiquetas = self.__etiquetas + list(etiquetas)
-        self.__registros = self.__registros + list(registros)
-        self.__segundos = self.__segundos + list(segundos)
+        # Agrega las matrices a las que ya tiene, para poder juntar varios
+        # pacientes. Se retorna el total de ventanas.
+        self.__caracteristicas = np.concatenate(
+            (self.__caracteristicas, caracteristicas)
+        )
+        self.__etiquetas = np.concatenate((self.__etiquetas, etiquetas))
+        self.__registros = np.concatenate((self.__registros, registros))
+        self.__segundos = np.concatenate((self.__segundos, segundos))
         return len(self.__etiquetas)
 
 
