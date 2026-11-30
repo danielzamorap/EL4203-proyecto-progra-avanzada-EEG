@@ -172,12 +172,9 @@ class ModeloUmbral(Modelo):
 
     def calcular_puntaje(self, x: np.ndarray) -> np.ndarray:
         """Devuelve la potencia media de los canales en cada ventana."""
-        # Suma la potencia de todos los canales de cada ventana.
-        potencia = np.zeros(len(x))
-        for canal in range(N_CANALES):
-            potencia = potencia + x[:, canal]
-        # Retorna el promedio dividiendo la suma por la cantidad de canales.
-        return potencia / N_CANALES
+        # Promedia cada fila (ventana) a lo largo de los canales, en float64
+        # para no perder precisión al sumar.
+        return np.mean(x, axis=1, dtype=np.float64)
 
 
 class ModeloRedNeuronal(Modelo):
@@ -384,13 +381,10 @@ class ModeloRedNeuronal(Modelo):
         """Pasa la potencia a escala logarítmica y la estandariza por canal
         con la media y la desviación del entrenamiento.
         """
+        # Por broadcasting, a cada columna (canal) se le resta su media y se
+        # divide por su desviación.
         x_log = np.log1p(x)
-        normalizada = np.zeros(x_log.shape)
-        for canal in range(N_CANALES):
-            normalizada[:, canal] = (
-                x_log[:, canal] - self.__media[canal]
-            ) / self.__desviacion[canal]
-        return normalizada
+        return (x_log - self.__media) / self.__desviacion
 
     def __device(self) -> str:
         """Elige "cuda" si hay una GPU disponible, "cpu" si no."""
