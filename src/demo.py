@@ -1,14 +1,12 @@
 """Módulo demo: Versión de main.py con ejecutable .bat. Muestra una barra de
-avance, las métricas, las figuras y la lista de revisión de 10 en 10
+avance, los resultados en 3 páginas y la lista de revisión de 10 en 10
 ventanas.
 """
 
 from pathlib import Path
 
-import matplotlib.pyplot as plt
-
 from datos import cargar_pacientes
-from graficos import graficar_matriz_confusion, graficar_perdidas, graficar_roc
+from graficos import DisplayResultados
 from metricas import Metricas
 from modelos import ModeloRedNeuronal, ModeloUmbral
 
@@ -25,7 +23,7 @@ def mostrar_avance(etapa: str, fraccion: float) -> None:
     """Dibuja una barra de avance de 0 a 100% sobre la misma línea.
 
     Args:
-        etapa (str): Etapa en curso.
+        etapa (str): Texto que se muestra junto a la barra.
         fraccion (float): Fracción completada, entre 0 y 1.
     """
     llenos = int(ANCHO_BARRA * fraccion)
@@ -137,7 +135,7 @@ def mostrar_lista(revision: list) -> None:
 
 
 def main() -> None:
-    """Muestra el avance y las métricas, abre las figuras y, al cerrarlas,
+    """Muestra el avance, abre la ventana de resultados y, al cerrarla,
     muestra la lista de revisión.
     """
     print("Detección de crisis epilépticas en EEG (CHB-MIT)")
@@ -154,20 +152,11 @@ def main() -> None:
         print("No se pudo completar la evaluación: Revise data/processed.")
         input("Presione Enter para salir...")
         return
-    for evaluacion in resultados["modelos"]:
-        print(evaluacion["nombre"])
-        for metrica, valor in evaluacion["metricas"].items():
-            print(f"  {metrica}: {valor:.3f}")
-    print()
-    archivos = ["matriz_umbral.png", "matriz_mlp.png"]
-    for i in range(len(resultados["modelos"])):
-        graficar_matriz_confusion(
-            resultados["modelos"][i]["matriz"], archivos[i]
-        )
-    graficar_roc(resultados["curvas"])
-    graficar_perdidas(resultados["perdidas"], PACIENTE_PRUEBA)
-    print("Cierre las figuras para ver la lista de revisión.")
-    plt.show()
+    print(
+        "Cambie de página con Anterior y Siguiente. Cierre la ventana para "
+        "ver la lista de revisión."
+    )
+    DisplayResultados(resultados).mostrar()
     mostrar_lista(resultados["revision"])
     input("Presione Enter para salir...")
 
