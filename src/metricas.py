@@ -16,12 +16,21 @@ class Metricas:
     """
 
     def __init__(self, modelo: Modelo, dataset: Dataset):
-        """Guarda el modelo ya entrenado y el dataset para su validación."""
+        """Guarda el modelo ya entrenado y el dataset para su validación.
+
+        Args:
+            modelo (Modelo): Modelo entrenado que se evalúa.
+            dataset (Dataset): Ventanas con sus etiquetas reales.
+        """
         self.__modelo = modelo
         self.__dataset = dataset
 
     def matriz_confusion(self) -> np.ndarray:
-        """Devuelve la matriz de confusión [[VN, FP], [FN, VP]]."""
+        """Devuelve la matriz de confusión [[VN, FP], [FN, VP]].
+
+        Returns:
+            np.ndarray: Matriz de 2 x 2, o None si el modelo no pudo predecir.
+        """
         # Extrae el vector de etiquetas y la matriz de características
         # (potencia media) del dataset.
         y_real = self.__dataset.obtener_etiquetas()
@@ -43,6 +52,9 @@ class Metricas:
         """Calcula y devuelve un diccionario con 5 métricas que cuantifican
         el desempeño del modelo: Sensitivity, specificity, accuracy,
         precision y F1 score.
+
+        Returns:
+            dict: Valor de cada métrica, o None si no hay predicciones.
         """
         matriz = self.matriz_confusion()
         if matriz is None or np.sum(matriz) == 0:
@@ -78,6 +90,9 @@ class Metricas:
     def auc(self) -> float:
         """Calcula el AUC: La probabilidad de que una ventana de crisis tenga
         mayor puntaje que una ventana normal.
+
+        Returns:
+            float: AUC entre 0 y 1, o None si no hay puntajes para evaluar.
         """
         y_real, puntajes = self.__etiquetas_y_puntajes()
         if puntajes is None:
@@ -87,6 +102,9 @@ class Metricas:
     def curva_roc(self) -> list:
         """Calcula la curva ROC [fpr, tpr]: La tasa de falsos positivos y la
         de verdaderos positivos para cada umbral posible.
+
+        Returns:
+            list: Curva ROC, o None si no hay puntajes para evaluar.
         """
         y_real, puntajes = self.__etiquetas_y_puntajes()
         if puntajes is None:
@@ -99,6 +117,9 @@ class Metricas:
 
         Los puntajes son None si el modelo no está entrenado, si no
         se pueden calcular o si falta una de las dos clases.
+
+        Returns:
+            tuple: (etiquetas, puntajes).
         """
         y_real = self.__dataset.obtener_etiquetas()
         if not self.__modelo.esta_entrenado():

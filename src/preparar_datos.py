@@ -20,7 +20,12 @@ CARPETA_PROCESADA = BASE_DIR / "data" / "processed"
 
 def preparar_paciente(paciente: str) -> int:
     """Procesa los registros de un paciente y guarda sus ventanas.
-    Devuelve la cantidad de ventanas obtenidas.
+
+    Args:
+        paciente (str): Nombre del paciente (chbXX).
+
+    Returns:
+        int: Cantidad de ventanas obtenidas.
     """
     dataset = Dataset()
     # Acceso directo a los registros del paciente y a sus crisis.

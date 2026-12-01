@@ -33,13 +33,23 @@ class Modelo:
         self.__entrenado = False
 
     def esta_entrenado(self) -> bool:
-        """Indica si el modelo ya fue entrenado."""
+        """Indica si el modelo ya fue entrenado.
+
+        Returns:
+            bool: Estado del entrenamiento.
+        """
         return self.__entrenado
 
     def entrenar(self, dataset: Dataset) -> bool:
         """Comprueba una estructura valida del dataset con ambas etiquetas
         (0: Normal y 1: Crisis). Ajusta los parámetros y registra el estado
         final del modelo entrenado.
+
+        Args:
+            dataset (Dataset): Ventanas y etiquetas de entrenamiento.
+
+        Returns:
+            bool: True si el modelo quedó entrenado.
         """
         x = dataset.obtener_caracteristicas()
         y = dataset.obtener_etiquetas()
@@ -59,25 +69,46 @@ class Modelo:
     def aprender(self, x: np.ndarray, y: np.ndarray) -> bool:
         """Ajusta el modelo a los datos según lo que define cada clase hija.
 
-        Retorna True si queda entrenado.
+        Args:
+            x (np.ndarray): Matriz de ventanas x canales.
+            y (np.ndarray): Vector de etiquetas.
+
+        Returns:
+            bool: True si queda entrenado.
         """
         return False
 
     def calcular_puntaje(self, x: np.ndarray) -> np.ndarray:
         """Devuelve un puntaje de crisis por segmento EEG, definido en cada
         clase hija.
+
+        Args:
+            x (np.ndarray): Matriz de ventanas x canales.
+
+        Returns:
+            np.ndarray: Vector de puntajes.
         """
         return None
 
     def obtener_umbral(self) -> float:
         """Devuelve el límite de decisión: Puntaje mínimo para que una
         ventana de la señal sea etiquetada como crisis.
+
+        Returns:
+            float: Umbral de decisión.
         """
         return 0.5
 
     def predecir(self, x: np.ndarray) -> np.ndarray:
         """Devuelve un vector de predicciones con 1 o 0 (crisis o normal)
         para cada ventana de entrada.
+
+        Args:
+            x (np.ndarray): Matriz de ventanas x canales.
+
+        Returns:
+            np.ndarray: Vector de predicciones, o None si no se pueden
+                calcular.
         """
         x = self.__validar_entrada(x)
         if x is None:
@@ -98,6 +129,12 @@ class Modelo:
     def priorizar(self, x: np.ndarray) -> list:
         """Ordena los índices de las ventanas de mayor a menor puntaje, lo que
         permite revisar primero las ventanas más probables de ser crisis.
+
+        Args:
+            x (np.ndarray): Matriz de ventanas x canales.
+
+        Returns:
+            list: Índices ordenados, o None si la entrada no es válida.
         """
         x = self.__validar_entrada(x)
         if x is None:
@@ -122,8 +159,13 @@ class Modelo:
 
     def __validar_entrada(self, x: np.ndarray) -> np.ndarray:
         """Comprueba que el modelo esté entrenado y que la entrada sea una
-        matriz de ventanas x canales. Devuelve la matriz o None si no es
-        válida.
+        matriz de ventanas x canales.
+
+        Args:
+            x (np.ndarray): Matriz que se quiere evaluar.
+
+        Returns:
+            np.ndarray: La matriz, o None si no es válida.
         """
         # Verifica que el modelo haya sido entrenado previamente.
         if not self.__entrenado:
@@ -149,12 +191,23 @@ class ModeloUmbral(Modelo):
         self.__umbral = 0.0
 
     def obtener_umbral(self) -> float:
-        """Devuelve el valor del umbral aprendido (uV^2)."""
+        """Devuelve el valor del umbral aprendido (uV^2).
+
+        Returns:
+            float: Umbral de decisión.
+        """
         return self.__umbral
 
     def aprender(self, x: np.ndarray, y: np.ndarray) -> bool:
         """Fija el umbral entre la potencia media de ventanas normales y de
         crisis.
+
+        Args:
+            x (np.ndarray): Matriz de ventanas x canales.
+            y (np.ndarray): Vector de etiquetas.
+
+        Returns:
+            bool: True al fijar el umbral.
         """
         # Calcula el puntaje (potencia media) de todas las ventanas de
         # entrenamiento.
@@ -171,7 +224,14 @@ class ModeloUmbral(Modelo):
         return True
 
     def calcular_puntaje(self, x: np.ndarray) -> np.ndarray:
-        """Devuelve la potencia media de los canales en cada ventana."""
+        """Devuelve la potencia media de los canales en cada ventana.
+
+        Args:
+            x (np.ndarray): Matriz de ventanas x canales.
+
+        Returns:
+            np.ndarray: Vector de puntajes (uV^2).
+        """
         # Promedia cada fila (ventana) a lo largo de los canales, en float64
         # para no perder precisión al sumar.
         return np.mean(x, axis=1, dtype=np.float64)
@@ -194,6 +254,12 @@ class ModeloRedNeuronal(Modelo):
         """Inicializa la red neuronal llamando a la clase base (super) y
         estableciendo sus hiperparámetros. Si se entrega un dataset de
         validación, al entrenar se mide validation loss en cada época.
+
+        Args:
+            capas (list | None): Neuronas por capa oculta (por defecto [25]).
+            tasa (float): Learning rate.
+            epocas (int): Número de épocas.
+            validacion (Dataset | None): Dataset para medir validation loss.
         """
         super().__init__()
         self.__validacion = validacion
@@ -219,6 +285,9 @@ class ModeloRedNeuronal(Modelo):
         """Devuelve un diccionario con los hiperparámetros actuales de la
         red: La lista de capas, la tasa de aprendizaje y el número de
         épocas.
+
+        Returns:
+            dict: Hiperparámetros, con su nombre como clave.
         """
         return {
             "capas": self.__capas.copy(),
@@ -229,6 +298,9 @@ class ModeloRedNeuronal(Modelo):
     def obtener_perdidas(self) -> dict:
         """Devuelve una copia de train y validation loss para cada época del
         último entrenamiento.
+
+        Returns:
+            dict: Listas "train" y "validacion" por época.
         """
         return {
             "train": self.__perdidas["train"].copy(),
@@ -238,6 +310,9 @@ class ModeloRedNeuronal(Modelo):
     def obtener_umbral(self) -> float:
         """Devuelve el umbral de decisión aprendido sobre la probabilidad
         de crisis.
+
+        Returns:
+            float: Umbral de decisión.
         """
         return self.__umbral
 
@@ -246,6 +321,11 @@ class ModeloRedNeuronal(Modelo):
     ) -> None:
         """Valida que los hiperparámetros proporcionados sean correctos y
         los guarda.
+
+        Args:
+            capas (list): Neuronas de cada capa oculta.
+            tasa (float): Learning rate, mayor que cero.
+            epocas (int): Número de épocas, al menos 1.
         """
         if len(capas) == 0 or min(capas) < 1:
             print("ERROR: Las capas deben tener tamaño >= 1.")
@@ -263,6 +343,13 @@ class ModeloRedNeuronal(Modelo):
     def aprender(self, x: np.ndarray, y: np.ndarray) -> bool:
         """Entrena los pesos de la red neuronal utilizando los datos
         ingresados y los hiperparámetros guardados.
+
+        Args:
+            x (np.ndarray): Matriz de ventanas x canales.
+            y (np.ndarray): Vector de etiquetas.
+
+        Returns:
+            bool: True si la red quedó entrenada.
         """
         torch.manual_seed(SEMILLA)
 
@@ -330,7 +417,14 @@ class ModeloRedNeuronal(Modelo):
         return True
 
     def calcular_puntaje(self, x: np.ndarray) -> np.ndarray:
-        """Devuelve la probabilidad de que cada ventana sea una crisis."""
+        """Devuelve la probabilidad de que cada ventana sea una crisis.
+
+        Args:
+            x (np.ndarray): Matriz de ventanas x canales.
+
+        Returns:
+            np.ndarray: Vector de puntajes, entre 0 y 1.
+        """
         if self.__red is None:
             return None
         device = self.__device()
@@ -347,6 +441,14 @@ class ModeloRedNeuronal(Modelo):
     ) -> float:
         """Calcula validation loss con la misma función de pérdida del
         entrenamiento. No modifica los pesos.
+
+        Args:
+            red (nn.Sequential): Red que se evalúa.
+            perdida (nn.BCEWithLogitsLoss): Función de pérdida del
+                entrenamiento.
+
+        Returns:
+            float: Valor de la pérdida.
         """
         device = self.__device()
         entradas = torch.tensor(
@@ -367,6 +469,9 @@ class ModeloRedNeuronal(Modelo):
     def __crear_red(self) -> nn.Sequential:
         """Arma el MLP apilando una capa lineal y una ReLU por cada valor de
         capas, más una neurona de salida.
+
+        Returns:
+            nn.Sequential: Red sin entrenar.
         """
         red = nn.Sequential()
         entradas = N_CANALES
@@ -380,6 +485,12 @@ class ModeloRedNeuronal(Modelo):
     def __normalizar(self, x: np.ndarray) -> np.ndarray:
         """Pasa la potencia a escala logarítmica y la estandariza por canal
         con la media y la desviación del entrenamiento.
+
+        Args:
+            x (np.ndarray): Matriz de ventanas x canales.
+
+        Returns:
+            np.ndarray: Matriz normalizada.
         """
         # Por broadcasting, a cada columna (canal) se le resta su media y se
         # divide por su desviación.
@@ -387,7 +498,11 @@ class ModeloRedNeuronal(Modelo):
         return (x_log - self.__media) / self.__desviacion
 
     def __device(self) -> str:
-        """Elige "cuda" si hay una GPU disponible, "cpu" si no."""
+        """Elige "cuda" si hay una GPU disponible, "cpu" si no.
+
+        Returns:
+            str: "cuda" o "cpu".
+        """
         if torch.cuda.is_available():
             return "cuda"
         return "cpu"

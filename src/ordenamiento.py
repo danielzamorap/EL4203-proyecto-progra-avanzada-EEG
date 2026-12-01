@@ -4,7 +4,14 @@ ordenar las ventanas según su puntaje de crisis.
 
 
 def merge_sort(arreglo: list) -> list:
-    """Ordena de menor a mayor en una lista nueva, sin cambiar la original."""
+    """Ordena de menor a mayor en una lista nueva, sin cambiar la original.
+
+    Args:
+        arreglo (list): Elementos comparables entre sí.
+
+    Returns:
+        list: Lista ordenada.
+    """
     # Caso base: Una lista de 0 o 1 elementos ya está ordenada.
     if len(arreglo) <= 1:
         return arreglo.copy()
@@ -16,7 +23,15 @@ def merge_sort(arreglo: list) -> list:
 
 
 def mezclar(izquierda: list, derecha: list) -> list:
-    """Une dos listas ordenadas en una nueva lista ordenada."""
+    """Une dos listas ordenadas en una nueva lista ordenada.
+
+    Args:
+        izquierda (list): Primera lista ordenada.
+        derecha (list): Segunda lista ordenada.
+
+    Returns:
+        list: Lista ordenada.
+    """
     resultado = []
     # Se inician las posiciones de las listas en 0, i para izquierda y j para
     # derecha. Luego se compara el primer elemento pendiente de cada lista y

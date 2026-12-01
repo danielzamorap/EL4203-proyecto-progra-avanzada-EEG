@@ -34,7 +34,16 @@ class Dataset:
         self.__segundos = np.zeros(0, dtype=int)
 
     def agregar_registro(self, ruta: Path, crisis: list) -> int:
-        """Procesa las ventanas de un .edf crudo y devuelve cuántas agregó."""
+        """Procesa las ventanas de un .edf crudo.
+
+        Args:
+            ruta (Path): Ruta del registro .edf.
+            crisis (list): Intervalos (inicio, fin) en segundos.
+
+        Returns:
+            int: Cantidad de ventanas agregadas, o 0 si el registro no es
+                válido.
+        """
         crudo = mne.io.read_raw_edf(ruta, preload=False, verbose=False)
 
         # Se exigen al menos los 23 canales de EEG y la frecuencia del
@@ -96,22 +105,40 @@ class Dataset:
     def obtener_caracteristicas(self) -> np.ndarray:
         """Devuelve una matriz nueva: Cantidad de ventanas (filas) x canales
         (columnas), de valores la potencia media.
+
+        Returns:
+            np.ndarray: Matriz de características.
         """
         return self.__caracteristicas.copy()
 
     def obtener_etiquetas(self) -> np.ndarray:
-        """Devuelve un vector nuevo con las etiquetas (0 normal, 1 crisis)."""
+        """Devuelve un vector nuevo con las etiquetas (0 normal, 1 crisis).
+
+        Returns:
+            np.ndarray: Vector de etiquetas.
+        """
         return self.__etiquetas.copy()
 
     def obtener_origen(self, ventana: int) -> tuple:
-        """Indica el registro y el segundo donde empieza una ventana."""
+        """Indica el registro y el segundo donde empieza una ventana.
+
+        Args:
+            ventana (int): Índice de la ventana.
+
+        Returns:
+            tuple: (registro, segundo), o None si la ventana no existe.
+        """
         if ventana < 0 or ventana >= len(self.__registros):
             print("ERROR: La ventana no existe.")
             return None
         return str(self.__registros[ventana]), int(self.__segundos[ventana])
 
     def guardar(self, ruta: Path) -> None:
-        """Guarda características, etiquetas y origen en un archivo .npz."""
+        """Guarda características, etiquetas y origen en un archivo .npz.
+
+        Args:
+            ruta (Path): Ruta del archivo .npz.
+        """
         # Se escoge float32 sobre float64 porque ocupa la mitad de memoria y
         # su resolución es suficiente para la potencia usada.
         np.savez_compressed(
@@ -123,8 +150,13 @@ class Dataset:
         )
 
     def cargar(self, ruta: Path) -> int:
-        """Agrega los datos del dataset preprocesado .npz a los que ya tiene
-        y retorna cuántas ventanas hay en total.
+        """Agrega los datos del dataset preprocesado .npz a los que ya tiene.
+
+        Args:
+            ruta (Path): Ruta del archivo .npz.
+
+        Returns:
+            int: Total de ventanas, o 0 si el archivo no es válido.
         """
 
         # Verifica que el archivo exista en la ruta.
@@ -180,7 +212,15 @@ class Dataset:
 
 def cargar_pacientes(carpeta: Path, pacientes: list) -> Dataset:
     """Junta en un solo Dataset las ventanas guardadas de varios pacientes
-    (carpeta/chbXX.npz). Devuelve None si alguno no se pudo cargar.
+    (carpeta/chbXX.npz).
+
+    Args:
+        carpeta (Path): Carpeta con los archivos .npz.
+        pacientes (list): Nombres de los pacientes (chbXX).
+
+    Returns:
+        Dataset: Conjunto de ventanas de todos los pacientes, o None si
+            alguno no se pudo cargar.
     """
     dataset = Dataset()
     for paciente in pacientes:
