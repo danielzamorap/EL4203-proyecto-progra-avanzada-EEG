@@ -3,7 +3,8 @@ análisis EEG. Entrena los modelos con 5 pacientes y los evalúa con un
 paciente nuevo (no usado para entrenamiento).
 
 Muestra las 10 ventanas con mayor puntaje de crisis de ese paciente,
-grafica la matriz de confusión y la curva ROC de ambos modelos.
+grafica la matriz de confusión y la curva ROC de ambos modelos, además de la
+pérdida por época de la red neuronal.
 """
 
 from pathlib import Path
@@ -11,7 +12,11 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 
 from datos import cargar_pacientes
-from graficos import graficar_matriz_confusion, graficar_roc
+from graficos import (
+    graficar_matriz_confusion,
+    graficar_perdidas,
+    graficar_roc,
+)
 from metricas import Metricas
 from modelos import ModeloRedNeuronal, ModeloUmbral
 
@@ -48,10 +53,16 @@ def main() -> None:
     )
     print(f"Prueba: {n_prueba} ventanas de {PACIENTE_PRUEBA} (no visto)")
 
-    # Modelos a comparar, con el archivo de su matriz de confusión.
+    # Modelos a comparar, con el archivo de su matriz de confusión. El
+    # paciente de prueba solo registra validation loss de la red: Las 23
+    # épocas se eligieron en el notebook.
     modelos = [
         ("Modelo umbral", "matriz_umbral.png", ModeloUmbral()),
-        ("Red neuronal (MLP)", "matriz_mlp.png", ModeloRedNeuronal()),
+        (
+            "Red neuronal (MLP)",
+            "matriz_mlp.png",
+            ModeloRedNeuronal(validacion=prueba),
+        ),
     ]
 
     print()
@@ -91,11 +102,12 @@ def main() -> None:
         print(f"  {registro}, segundo {segundo}")
 
     # Matriz de confusión y curva ROC de cada modelo en el paciente de
-    # prueba.
+    # prueba, y pérdida por época de la red.
     print()
     for archivo, matriz in matrices.items():
         graficar_matriz_confusion(matriz, archivo)
     graficar_roc(curvas_roc)
+    graficar_perdidas(modelo.obtener_perdidas(), PACIENTE_PRUEBA)
     plt.show()
 
 
