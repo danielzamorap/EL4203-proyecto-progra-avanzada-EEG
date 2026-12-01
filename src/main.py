@@ -2,8 +2,9 @@
 análisis EEG. Entrena los modelos con 5 pacientes y los evalúa con un
 paciente nuevo (no usado para entrenamiento).
 
-Muestra las 10 ventanas con mayor puntaje de crisis de ese paciente
-y la curva ROC de ambos modelos.
+Muestra las 10 ventanas con mayor puntaje de crisis de ese paciente,
+grafica la matriz de confusión y la curva ROC de ambos modelos, además de la
+pérdida por época de la red neuronal.
 """
 
 from pathlib import Path
@@ -11,33 +12,18 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 
 from datos import cargar_pacientes
+from graficos import (
+    graficar_matriz_confusion,
+    graficar_perdidas,
+    graficar_roc,
+)
 from metricas import Metricas
 from modelos import ModeloRedNeuronal, ModeloUmbral
 
 CARPETA_PROCESADA = Path.cwd() / "data" / "processed"
-CARPETA_RESULTADOS = Path.cwd() / "resultados"
 PACIENTES = ["chb01", "chb03", "chb04", "chb05", "chb09", "chb10"]
 # Paciente que se deja fuera del entrenamiento para evaluar los modelos.
 PACIENTE_PRUEBA = "chb10"
-
-
-def graficar_roc(curvas: dict) -> None:
-    """Grafica la curva ROC de cada modelo en el paciente de prueba y la
-    guarda en resultados/.
-    """
-    plt.figure(figsize=(5, 5))
-    for nombre, curva in curvas.items():
-        # Cada curva es [fpr, tpr].
-        plt.plot(curva[0], curva[1], label=nombre)
-    plt.plot([0, 1], [0, 1], color="gray", linestyle="--")
-    plt.xlabel("False positive rate")
-    plt.ylabel("True positive rate")
-    plt.grid(True)
-    plt.legend()
-    plt.tight_layout()
-    CARPETA_RESULTADOS.mkdir(exist_ok=True)
-    plt.savefig(CARPETA_RESULTADOS / "roc_prueba.png", dpi=300)
-    print("\nCurva ROC guardada en resultados/roc_prueba.png")
 
 
 def main() -> None:
@@ -67,16 +53,23 @@ def main() -> None:
     )
     print(f"Prueba: {n_prueba} ventanas de {PACIENTE_PRUEBA} (no visto)")
 
-    # Modelos a comparar.
+    # Modelos a comparar, con el archivo de su matriz de confusión. El
+    # paciente de prueba solo registra validation loss de la red: Las 23
+    # épocas se eligieron en el notebook.
     modelos = [
-        ("Modelo umbral", ModeloUmbral()),
-        ("Red neuronal (MLP)", ModeloRedNeuronal()),
+        ("Modelo umbral", "matriz_umbral.png", ModeloUmbral()),
+        (
+            "Red neuronal (MLP)",
+            "matriz_mlp.png",
+            ModeloRedNeuronal(validacion=prueba),
+        ),
     ]
 
     print()
     print("== Evaluación de los modelos (requiere las crisis anotadas) ==")
     curvas_roc = {}
-    for nombre, modelo in modelos:
+    matrices = {}
+    for nombre, archivo, modelo in modelos:
         if not modelo.entrenar(entrenamiento):
             return
 
@@ -85,7 +78,8 @@ def main() -> None:
         metricas = Metricas(modelo, prueba)
         print(nombre)
         print("Matriz de confusión [[VN, FP], [FN, VP]]:")
-        print(metricas.matriz_confusion())
+        matrices[archivo] = metricas.matriz_confusion()
+        print(matrices[archivo])
         for metrica, valor in metricas.resumen().items():
             print(f"{metrica}: {valor:.3f}")
 
@@ -98,7 +92,7 @@ def main() -> None:
 
     # Lista de revisión: Ventanas del paciente de prueba ordenadas de mayor a
     # menor puntaje, según el último modelo de la lista (la RN).
-    modelo = modelos[-1][1]
+    modelo = modelos[-1][2]
     orden = modelo.priorizar(prueba.obtener_caracteristicas())
     print()
     print("== Lista de revisión priorizada ==")
@@ -107,8 +101,13 @@ def main() -> None:
         registro, segundo = prueba.obtener_origen(ventana)
         print(f"  {registro}, segundo {segundo}")
 
-    # Curva ROC de cada modelo en el paciente de prueba.
+    # Matriz de confusión y curva ROC de cada modelo en el paciente de
+    # prueba, y pérdida por época de la red.
+    print()
+    for archivo, matriz in matrices.items():
+        graficar_matriz_confusion(matriz, archivo)
     graficar_roc(curvas_roc)
+    graficar_perdidas(modelo.obtener_perdidas(), PACIENTE_PRUEBA)
     plt.show()
 
 
