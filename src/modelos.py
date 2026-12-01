@@ -3,6 +3,8 @@ detección de crisis. Las clases ModeloUmbral y ModeloRedNeuronal heredan de
 la clase Modelo.
 """
 
+from collections.abc import Callable
+
 import numpy as np
 import torch
 from torch import nn
@@ -250,6 +252,7 @@ class ModeloRedNeuronal(Modelo):
         tasa: float = 1e-4,
         epocas: int = 23,
         validacion: Dataset | None = None,
+        avance: Callable | None = None,
     ):
         """Inicializa la red neuronal llamando a la clase base (super) y
         estableciendo sus hiperparámetros. Si se entrega un dataset de
@@ -260,9 +263,12 @@ class ModeloRedNeuronal(Modelo):
             tasa (float): Learning rate.
             epocas (int): Número de épocas.
             validacion (Dataset | None): Dataset para medir validation loss.
+            avance (Callable | None): Función que recibe la época terminada
+                y el total de épocas. Reemplaza el mensaje de cada época.
         """
         super().__init__()
         self.__validacion = validacion
+        self.__avance = avance
 
         # Hiperparámetros elegidos desde notebooks/experimento_mlp.ipynb.
         self.__capas = [25]
@@ -404,7 +410,10 @@ class ModeloRedNeuronal(Modelo):
                 perdida_val = self.__perdida_validacion(red, perdida)
                 self.__perdidas["validacion"].append(perdida_val)
                 mensaje = f"{mensaje} - Val loss: {perdida_val:.4f}"
-            print(mensaje)
+            if self.__avance is None:
+                print(mensaje)
+            else:
+                self.__avance(epoca + 1, self.__epocas)
         self.__red = red
 
         # El peso de las crisis hace que la RN sobreestime su probabilidad, y
