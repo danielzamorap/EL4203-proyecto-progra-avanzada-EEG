@@ -5,10 +5,10 @@ classDiagram
     direction TB
 
     class Dataset {
-        -caracteristicas : list
-        -etiquetas : list
-        -registros : list
-        -segundos : list
+        -caracteristicas : ndarray
+        -etiquetas : ndarray
+        -registros : ndarray
+        -segundos : ndarray
         +agregar_registro(ruta, crisis) int
         +obtener_caracteristicas() ndarray
         +obtener_etiquetas() ndarray
@@ -45,6 +45,7 @@ classDiagram
         -desviacion : ndarray
         -umbral : float
         -validacion : Dataset
+        -avance : Callable
         -perdidas : dict
         +obtener_parametros() dict
         +obtener_perdidas() dict
@@ -66,6 +67,20 @@ classDiagram
         +auc() float
         +curva_roc() list
         -etiquetas_y_puntajes() tuple
+    }
+
+    class DisplayResultados {
+        -resultados : dict
+        -pagina : int
+        -figura : Figure
+        -ejes_botones : list
+        -anterior : Button
+        -siguiente : Button
+        -numero : Text
+        +mostrar()
+        -ir_anterior(evento)
+        -ir_siguiente(evento)
+        -dibujar()
     }
 
     Modelo <|-- ModeloUmbral
