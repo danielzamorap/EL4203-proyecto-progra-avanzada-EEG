@@ -1,0 +1,14 @@
+.git/
+.venv/
+.vscode/
+.ruff_cache/
+**/__pycache__/
+**/*.pyc
+_apoyo/
+data/raw/
+docs/
+notebooks/
+resultados/
+ejecutar.bat
+salida*.txt
+*.zip
